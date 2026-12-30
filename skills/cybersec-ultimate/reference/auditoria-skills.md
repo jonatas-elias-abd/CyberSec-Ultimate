@@ -12,8 +12,10 @@ Faça isto antes de instalar, copiar ou pedir para o agente seguir uma skill nov
 ## 2. Scanner local
 
 ```bash
-python3 skills/cybersec-ultimate/scripts/scan_hidden_unicode.py caminho/da/skill
+python3 "<pasta-da-skill>/scripts/scan_hidden_unicode.py" caminho/da/skill
 ```
+
+`<pasta-da-skill>` é a pasta onde está o `SKILL.md` do CyberSec Ultimate, não a skill auditada.
 
 O script é local, somente leitura e sem rede. Ele procura:
 

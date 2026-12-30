@@ -49,7 +49,7 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | Critérios de triagem | `agents/cybersec-ultimate.md`, `reference/triagem-relatorio.md` |
 | Comandos ou ferramentas permitidos | `agents/cybersec-ultimate.md`, `reference/revisao-diferencial.md`, `README.md` |
 | Opções, regras ou códigos de saída do scanner | docstring do script, `SKILL.md`, `reference/auditoria-skills.md`, `README.md` |
-| Caminho do scanner | `agents/cybersec-ultimate.md`, `SKILL.md`, `reference/auditoria-skills.md`, `README.md` |
+| Caminho do scanner ou pasta da skill (plugin, conta, projeto) | `agents/cybersec-ultimate.md` (seção "Pasta da skill"), `SKILL.md` (`${CLAUDE_SKILL_DIR}`), `reference/auditoria-skills.md`, `README.md` |
 | Arquivo em `reference/` criado, removido ou renomeado | tabela em `SKILL.md` |
 | Versão de padrão OWASP | `reference/owasp.md`, `agents/cybersec-ultimate.md`, `NOTICE` |
 | Nome ou descrição do plugin | `plugin.json`, `marketplace.json`, `README.md` |
