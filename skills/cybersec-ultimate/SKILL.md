@@ -24,7 +24,7 @@ Leia só o arquivo que o trecho exige:
 | --- | --- |
 | `reference/owasp.md` | Classificar o achado em Top 10:2025, ASVS 5.0, API, LLM ou agentes |
 | `reference/sql-drizzle-neon.md` | Query, schema, RLS, `sql.raw`, Neon |
-| `reference/nextjs.md` | Server Actions, middleware, CSP, headers, CSRF, `NEXT_PUBLIC_` |
+| `reference/nextjs.md` | Server Actions, middleware, CSP, headers, CSRF, `NEXT_PUBLIC_`, cache, `next/image`, versão do Next.js |
 | `reference/authz-zod.md` | Autorização por objeto, IDOR, validação Zod |
 | `reference/llm-prompt-injection.md` | App com LLM, RAG, ferramentas, ou skill de terceiro |
 | `reference/revisao-diferencial.md` | Revisão de PR, commit ou diff |

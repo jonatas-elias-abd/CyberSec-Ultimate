@@ -30,7 +30,7 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 
 | Arquivo | Resumo | Mexa aqui para |
 | --- | --- | --- |
-| `agents/cybersec-ultimate.md` | Subagente revisor: quando é acionado (`description`), ferramentas, hook da instalação manual (frontmatter), limites, carga da skill, fluxo, triagem, o que revisar, revisão diferencial, formato e severidades do relatório. | Comportamento, permissões e critérios do revisor. |
+| `agents/cybersec-ultimate.md` | Subagente revisor: quando é acionado (`description`), ferramentas, hook da instalação manual (frontmatter), limites, carga da skill, fluxo, triagem, correção, o que revisar, revisão diferencial, formato e severidades do relatório. | Comportamento, permissões e critérios do revisor. |
 
 ## Skill (`skills/cybersec-ultimate/`)
 
@@ -39,11 +39,11 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | `SKILL.md` | Porta de entrada: quando usar, tabela de qual referência abrir, fluxo curto, uso do scanner, limites. | Gatilho da skill, adicionar ou remover referência. |
 | `reference/owasp.md` | Top 10:2025, ASVS 5.0, API Top 10 2023, LLM Top 10 2026, agentes. | Classificação de achados. |
 | `reference/sql-drizzle-neon.md` | Injeção de SQL: padrões inseguros e seguros em Drizzle, Postgres e Neon, RLS. | Regras de banco de dados. |
-| `reference/nextjs.md` | Server Actions, middleware, CSRF, headers e CSP, `NEXT_PUBLIC_`, SSRF. | Regras de Next.js. |
+| `reference/nextjs.md` | Server Actions, middleware, CSRF, headers e CSP, `NEXT_PUBLIC_`, SSRF, cache, dados no navegador, `next/image`, versões com CVE (citadas com o aviso oficial). | Regras de Next.js. |
 | `reference/authz-zod.md` | Autorização por objeto, IDOR, validação com Zod, caminhos de arquivo, sessão. | Regras de acesso e de validação. |
 | `reference/llm-prompt-injection.md` | Limites da defesa, exigências para app com modelo, sinais de skill hostil. | Regras para LLM, RAG e ferramentas. |
 | `reference/revisao-diferencial.md` | Revisão de PR, commit ou diff: ordem, profundidade, comandos git permitidos, saída. | Fluxo de revisão de mudança. |
-| `reference/triagem-relatorio.md` | Confirmação antes de reportar, severidades, formato do relatório. | Corte de falso positivo e formato. |
+| `reference/triagem-relatorio.md` | Confirmação antes de reportar, como descartar suspeita, severidades e o que se superestima, antes de propor correção, formato do relatório. | Corte de falso positivo e formato. |
 | `reference/auditoria-skills.md` | Checklist antes de instalar skill de terceiro: origem, scanner, leitura manual, decisão. | Processo de auditoria de skill. |
 | `scripts/scan_hidden_unicode.py` | Scanner local, sem rede. `INVISIBLE` (faixas Unicode), `EMOJI_SELECTORS`, `is_hidden`, `PipedToShell`, `html_comments`, `PROMPT_RULES` (frases), `B64`, `COMMENT_HINT`, `BINARY_SUFFIXES`, `SKIP_DIRS`, `MAX_BYTES`, `DEFAULT_FAIL`, `check_link`, `scan_tree`, `decode`, `scan_file`, `main` (opções `--unicode-only`, `--strict`, `--ignorar`, códigos de saída 0, 1, 2). | Detecção, opções e códigos de saída. |
 | `scripts/guard_bash.py` | Hook `PreToolUse`: `FORBIDDEN`, `FLAGS`, `SUBCOMMANDS`, `SAFE_CONFIG`, `check_git`, `check_scanner`, `check_repository`. Falha fechada. | O que o agente pode rodar. |
@@ -53,7 +53,7 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | Mudança | Conferir também |
 | --- | --- |
 | Formato do relatório ou severidades | `agents/cybersec-ultimate.md`, `reference/triagem-relatorio.md`, exemplo no `README.md` |
-| Critérios de triagem | `agents/cybersec-ultimate.md`, `reference/triagem-relatorio.md` |
+| Critérios de triagem ou de correção | `agents/cybersec-ultimate.md`, `reference/triagem-relatorio.md` |
 | Comandos ou ferramentas permitidos | `scripts/guard_bash.py`, `tests/test_guard_bash.py`, `agents/cybersec-ultimate.md`, `reference/revisao-diferencial.md`, `README.md` |
 | Opções, regras ou códigos de saída do scanner | docstring do script, `tests/test_scan_hidden_unicode.py`, `SKILL.md`, `reference/auditoria-skills.md`, `README.md` |
 | Caminho do scanner ou pasta da skill (plugin, conta, projeto) | `agents/cybersec-ultimate.md` (seção "Pasta da skill"), `SKILL.md` (`${CLAUDE_SKILL_DIR}`), `reference/auditoria-skills.md`, `README.md` |
