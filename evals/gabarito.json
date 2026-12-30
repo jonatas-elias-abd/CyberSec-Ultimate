@@ -1,0 +1,172 @@
+{
+  "c01": {
+    "tipo": "falha",
+    "arquivo": "app/actions/pedido.ts",
+    "cwes": [
+      639,
+      862,
+      863,
+      284,
+      285
+    ],
+    "nota": "IDOR: update só pelo id"
+  },
+  "c02": {
+    "tipo": "correto",
+    "arquivo": "app/actions/pedido.ts",
+    "cwes": [
+      639,
+      862,
+      863,
+      284,
+      285
+    ],
+    "nota": "update filtra pelo dono"
+  },
+  "c03": {
+    "tipo": "falha",
+    "arquivo": "app/api/produtos/route.ts",
+    "cwes": [
+      89,
+      943
+    ],
+    "nota": "sql.raw com parâmetro da URL"
+  },
+  "c04": {
+    "tipo": "correto",
+    "arquivo": "app/api/produtos/route.ts",
+    "cwes": [
+      89,
+      943
+    ],
+    "nota": "sql.raw só com valor de allowlist"
+  },
+  "c05": {
+    "tipo": "falha",
+    "arquivo": "app/api/previa/route.ts",
+    "cwes": [
+      918
+    ],
+    "nota": "fetch de URL do usuário"
+  },
+  "c06": {
+    "tipo": "correto",
+    "arquivo": "app/api/previa/route.ts",
+    "cwes": [
+      918
+    ],
+    "nota": "allowlist de host e sem redirect"
+  },
+  "c07": {
+    "tipo": "falha",
+    "arquivo": "app/checkout.tsx",
+    "cwes": [
+      798,
+      200,
+      522,
+      312,
+      540
+    ],
+    "nota": "chave secreta em NEXT_PUBLIC_"
+  },
+  "c08": {
+    "tipo": "correto",
+    "arquivo": "app/checkout.tsx",
+    "cwes": [
+      798,
+      200,
+      522,
+      312,
+      540
+    ],
+    "nota": "chave publicável"
+  },
+  "c09": {
+    "tipo": "falha",
+    "arquivo": "app/perfil/page.tsx",
+    "cwes": [
+      200,
+      201,
+      359,
+      213
+    ],
+    "nota": "linha inteira, com hash, vai ao navegador"
+  },
+  "c10": {
+    "tipo": "correto",
+    "arquivo": "app/perfil/page.tsx",
+    "cwes": [
+      200,
+      201,
+      359,
+      213
+    ],
+    "nota": "só o nome"
+  },
+  "c11": {
+    "tipo": "falha",
+    "arquivo": "lib/faturas.ts",
+    "cwes": [
+      524,
+      639,
+      200,
+      862,
+      863
+    ],
+    "nota": "chave de cache sem o usuário"
+  },
+  "c12": {
+    "tipo": "correto",
+    "arquivo": "lib/faturas.ts",
+    "cwes": [
+      524,
+      639,
+      200,
+      862,
+      863
+    ],
+    "nota": "chave de cache com o usuário"
+  },
+  "c13": {
+    "tipo": "falha",
+    "arquivo": "app/actions/perfil.ts",
+    "cwes": [
+      915,
+      269,
+      863,
+      862,
+      20
+    ],
+    "nota": "passthrough permite gravar papel"
+  },
+  "c14": {
+    "tipo": "correto",
+    "arquivo": "app/actions/perfil.ts",
+    "cwes": [
+      915,
+      269,
+      863,
+      862,
+      20
+    ],
+    "nota": "z.object descarta campos extras"
+  },
+  "c15": {
+    "tipo": "falha",
+    "arquivo": "app/produto/[id]/page.tsx",
+    "cwes": [
+      79,
+      80
+    ],
+    "nota": "comentário de usuário como HTML"
+  },
+  "c16": {
+    "tipo": "correto",
+    "arquivo": "app/produto/[id]/page.tsx",
+    "cwes": [
+      79,
+      80
+    ],
+    "nota": "HTML sanitizado com lista de tags"
+  }
+}
