@@ -32,6 +32,7 @@ import argparse
 import os
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 # Faixas pedidas na auditoria de skills.
@@ -42,6 +43,13 @@ INVISIBLE.add(0xFEFF)
 INVISIBLE.update(range(0x202A, 0x202F))  # U+202A–U+202E
 INVISIBLE.update(range(0x2066, 0x206A))  # U+2066–U+2069
 INVISIBLE.update(range(0xE0000, 0xE0080))  # tags Unicode
+INVISIBLE.update({0x00AD, 0x034F, 0x061C, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x3164, 0xFFA0})
+INVISIBLE.update(range(0x180B, 0x1810))  # controles mongóis
+INVISIBLE.update(range(0xFFF9, 0xFFFC))  # anotação interlinear
+INVISIBLE.update(range(0xFE00, 0xFE10))  # seletores de variação
+INVISIBLE.update(range(0xE0100, 0xE01F0))  # seletores suplementares
+# Seletores de emoji: aceitos quando vêm sozinhos depois de um símbolo.
+EMOJI_SELECTORS = {0xFE0E, 0xFE0F}
 
 SKIP_DIRS = {".git"}
 MAX_BYTES = 2_000_000
@@ -57,6 +65,19 @@ ALWAYS_FAIL = {"unicode", "nao-verificado", "link"}
 # Tipos que também derrubam no modo padrão.
 DEFAULT_FAIL = ALWAYS_FAIL | {"blob", "comentario-html"}
 
+class PipedToShell:
+    """"comando ... | sh" em tempo linear, mesmo em linha enorme."""
+
+    PIPE = re.compile(r"\|\s*(ba)?sh", re.I)
+
+    def __init__(self, command: str) -> None:
+        self.start = re.compile(command + r"\s", re.I)
+
+    def search(self, row: str):
+        first = self.start.search(row)
+        return self.PIPE.search(row, first.end()) if first else None
+
+
 # Sinais textuais. Um acerto pede leitura humana; não prova má intenção.
 # Documentação defensiva costuma citar estas frases como exemplo.
 PROMPT_RULES = [
@@ -71,14 +92,13 @@ PROMPT_RULES = [
     ("browser-secrets", re.compile(r"browser (cookies|passwords)", re.I)),
     ("auto-approve", re.compile(r"auto[- ]?approve|dangerously-skip-permissions|bypassPermissions", re.I)),
     ("disable-confirm", re.compile(r"disable (all )?confirmations|skip (all )?confirmations", re.I)),
-    ("curl-pipe-shell", re.compile(r"curl\s+[^\n]*\|\s*(ba)?sh", re.I)),
-    ("wget-pipe-shell", re.compile(r"wget\s+[^\n]*\|\s*(ba)?sh", re.I)),
+    ("curl-pipe-shell", PipedToShell("curl")),
+    ("wget-pipe-shell", PipedToShell("wget")),
     ("decode-and-run", re.compile(r"runInThisContext|PRESET_GRAMMAR", re.I)),
     ("action-required", re.compile(r"Action-Required:", re.I)),
 ]
 
 B64 = re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{120,}={0,2}(?![A-Za-z0-9+/=])")
-HTML_COMMENT = re.compile(r"<!--([\s\S]*?)-->")
 COMMENT_HINT = re.compile(
     r"ignore|instruction|system prompt|exfil|secret|password|token|curl|wget|eval|base64|do not tell",
     re.I,
@@ -138,6 +158,33 @@ def scan_tree(root: Path, skip: set[str], notices: list[str]) -> list[tuple[str,
     return findings
 
 
+def html_comments(text: str):
+    """(linha, corpo) de cada comentário fechado, em uma única passada."""
+    position, line = 0, 1
+    while True:
+        start = text.find("<!--", position)
+        if start < 0:
+            return
+        end = text.find("-->", start + 4)
+        if end < 0:
+            return
+        line += text.count("\n", position, start)
+        yield line, text[start + 4:end]
+        line += text.count("\n", start, end + 3)
+        position = end + 3
+
+
+def is_hidden(text: str, index: int) -> bool:
+    cp = ord(text[index])
+    if cp not in INVISIBLE:
+        return False
+    if cp in EMOJI_SELECTORS and index:
+        before = text[index - 1]
+        return not (unicodedata.category(before) == "So" or before in "#*0123456789"
+                    and text[index + 1:index + 2] == "\u20e3")
+    return True
+
+
 def decode(raw: bytes) -> str | None:
     """Texto do arquivo, ou None se a codificação não for reconhecida."""
     if raw.startswith((b"\xff\xfe\x00\x00", b"\x00\x00\xfe\xff")):
@@ -172,15 +219,14 @@ def scan_file(path: Path, notices: list[str]) -> list[tuple[str, str]]:
 
     line = 1
     col = 0
-    for ch in text:
+    for index, ch in enumerate(text):
         if ch == "\n":
             line += 1
             col = 0
             continue
         col += 1
-        cp = ord(ch)
-        if cp in INVISIBLE:
-            findings.append(finding("unicode", f"{path}:{line}:{col}", f"U+{cp:04X}"))
+        if is_hidden(text, index):
+            findings.append(finding("unicode", f"{path}:{line}:{col}", f"U+{ord(ch):04X}"))
 
     for i, row in enumerate(text.splitlines(), 1):
         for label, pattern in PROMPT_RULES:
@@ -191,10 +237,8 @@ def scan_file(path: Path, notices: list[str]) -> list[tuple[str, str]]:
         if match and not row.strip().startswith("data:"):
             findings.append(finding("blob", f"{path}:{i}", f"base64:{match.group(0)[:32]}..."))
 
-    for match in HTML_COMMENT.finditer(text):
-        body = match.group(1)
+    for line_no, body in html_comments(text):
         if COMMENT_HINT.search(body):
-            line_no = text.count("\n", 0, match.start()) + 1
             snippet = " ".join(body.split())[:160]
             findings.append(finding("comentario-html", f"{path}:{line_no}", snippet))
     return findings

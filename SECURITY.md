@@ -18,4 +18,4 @@ Só a `main` recebe correção. O projeto não promete prazo de resposta.
 
 ## Limites conhecidos
 
-Prompt injection não tem defesa completa. O hook limita só o `Bash`; a leitura de arquivos pelo agente depende de instrução e das permissões do Claude Code.
+Prompt injection não tem defesa completa. O hook limita só o `Bash`; a leitura de arquivos pelo agente depende de instrução e das permissões do Claude Code. Um agente de mesmo nome no repositório revisado substitui o instalado na conta.

