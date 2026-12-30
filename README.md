@@ -7,6 +7,7 @@ A revisão é estática e somente leitura. Ela aponta caminho de ataque e corre�
 ## O que tem aqui
 
 - `agents/cybersec-ultimate.md` — subagente. O Claude deve delegar a ele pedidos de revisão de segurança, auditoria de diff, IDOR, injeção, Server Actions, segredos e prompt injection.
+- `skills/seguranca/SKILL.md` — comando que conduz o processo inteiro: regras, revisão, correção aprovada e nova revisão.
 - `skills/cybersec-ultimate/SKILL.md` — skill com divulgação progressiva. Os checklists longos ficam em `reference/`.
 - `skills/cybersec-ultimate/scripts/scan_hidden_unicode.py` — scanner local, sem rede, para Unicode oculto e sinais de prompt injection.
 - `AUDITORIA.md` — auditoria das skills e agentes de terceiros feita em 30 de dezembro de 2026.
@@ -27,7 +28,7 @@ No projeto:
 ```bash
 mkdir -p .claude/agents .claude/skills
 cp agents/cybersec-ultimate.md .claude/agents/
-cp -R skills/cybersec-ultimate .claude/skills/
+cp -R skills/cybersec-ultimate skills/seguranca .claude/skills/
 ```
 
 Para valer na sua conta, copie para `~/.claude/agents` e `~/.claude/skills`.
@@ -44,6 +45,16 @@ Este repositório também é um marketplace de um plugin só. No Claude Code:
 ```
 
 Se a sua versão do Claude Code não aceitar marketplace local, use a cópia manual acima.
+
+## Um comando só
+
+```text
+/cybersec-ultimate:seguranca
+```
+
+Ele pergunta as regras de acesso, chama o revisor, corrige o que você aprovar e revisa de novo. Pode passar o escopo depois do comando. Na instalação manual, copie também `skills/seguranca` e use `/seguranca`.
+
+As correções são feitas pela conversa principal, que não passa pelo hook. Aprove cada uma depois de ler. O comando não cuida de contas, hospedagem, backup nem teste de invasão.
 
 ## Como usar
 

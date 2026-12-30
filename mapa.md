@@ -50,6 +50,12 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | `scripts/scan_hidden_unicode.py` | Scanner local, sem rede. `INVISIBLE` (faixas Unicode), `EMOJI_SELECTORS`, `is_hidden`, `PipedToShell`, `html_comments`, `PROMPT_RULES` (frases), `B64`, `COMMENT_HINT`, `BINARY_SUFFIXES`, `SKIP_DIRS`, `MAX_BYTES`, `DEFAULT_FAIL`, `check_link`, `scan_tree`, `decode`, `scan_file`, `main` (opções `--unicode-only`, `--strict`, `--ignorar`, códigos de saída 0, 1, 2). | Detecção, opções e códigos de saída. |
 | `scripts/guard_bash.py` | Hook `PreToolUse`: `FORBIDDEN`, `FLAGS`, `SUBCOMMANDS`, `SAFE_CONFIG`, `check_git`, `check_scanner`, `check_repository`, `SECRET_NAME`, `CODE_GLOB`, `check_read`. Falha fechada. | O que o agente pode rodar e ler. |
 
+## Comando (`skills/seguranca/`)
+
+| Arquivo | Resumo | Mexa aqui para |
+| --- | --- | --- |
+| `SKILL.md` | `/seguranca`: só o usuário aciona. Entender, regras (espera aprovação), revisar com o subagente, corrigir o aprovado, conferir, entregar. | O fluxo de ponta a ponta. |
+
 ## Avaliação do agente (`evals/`)
 
 | Arquivo | Resumo | Mexa aqui para |
@@ -80,4 +86,5 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | Pasta da skill | caminhos do hook em `hooks/guard.sh`, `hooks/hooks.json` e no frontmatter do agente |
 | Nome do job de CI | verificação obrigatória na proteção da `main`, se configurada no GitHub |
 | Faixas Unicode detectadas | lista em `reference/auditoria-skills.md` |
+| Nome do agente ou do plugin, ou itens fora do código | `skills/seguranca/SKILL.md`, `README.md` |
 | Mudança que o usuário do plugin precisa receber | subir `version` em `plugin.json` |
