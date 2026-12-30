@@ -60,6 +60,8 @@ Se o servidor busca uma URL que o usuário escolheu: allowlist de esquema e host
 
 Leia a versão no lockfile, não só no `package.json`. Esta lista não é completa e envelhece: confira os avisos atuais antes de dizer que uma versão é segura.
 
+**As versões citadas abaixo não são seguras hoje.** Cada uma corrige só a falha indicada. Depois delas saíram dezenas de avisos, incluindo execução remota crítica no otimizador de imagem (corrigida em 15.5.28 e 16.4.1) e um lote de 15 de dezembro de 2026 (corrigido em 15.5.31 e 16.5.2). Nunca conclua que uma versão é segura só por este arquivo: diga que os avisos atuais precisam ser conferidos em https://github.com/vercel/next.js/security/advisories
+
 **CVE-2025-55182, execução remota em React Server Components (Critical).**
 
 - `react-server-dom-webpack`, `-turbopack` e `-parcel`: 19.0.0, 19.1.0, 19.1.1 e 19.2.0. Corrigido em 19.0.1, 19.1.2 e 19.2.1.
