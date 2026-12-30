@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Hook PreToolUse: limita o Bash do agente cybersec-ultimate.
+"""Hook PreToolUse: limita o Bash e a leitura do agente cybersec-ultimate.
 
-Lê o JSON do hook na entrada padrão. Libera só git de leitura e o scanner
-desta pasta; qualquer outra coisa é negada. Na dúvida, nega.
+Lê o JSON do hook na entrada padrão. No Bash, libera só git de leitura e o
+scanner desta pasta. Em Read, Grep e Glob, libera só a pasta em revisão e a
+pasta da skill, sem arquivos de segredo. Na dúvida, nega.
 
 Uso:
   python3 guard_bash.py [--only-agent NOME ...]
@@ -56,6 +57,22 @@ SAFE_CONFIG = re.compile(
     r"|(user|pull|push|init|gc|color|advice)\..+"
     r"|lfs\.repositoryformatversion",
     re.I,
+)
+
+
+# Arquivos que costumam guardar segredo. Modelos como .env.example passam.
+SECRET_NAME = re.compile(
+    r"\.env(\..+)?|.+\.env|\.npmrc|\.pypirc|\.netrc|\.git-credentials|\.credentials\.json"
+    r"|id_(rsa|dsa|ecdsa|ed25519)|.+\.(pem|key|p12|pfx|keystore)",
+    re.I,
+)
+TEMPLATE_NAME = re.compile(r".+\.(example|sample|template)", re.I)
+SECRET_DIRS = {".ssh", ".aws", ".gnupg", ".kube"}
+# Filtro do Grep que não alcança arquivo de segredo.
+CODE_GLOB = re.compile(
+    r"(\*\*/)?\*\.(\{(EXT)(,(EXT))*\}|(EXT))".replace(
+        "EXT", "ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|rb|php|sql|md|json|yml|yaml|toml|html|css|sh"
+    )
 )
 
 
@@ -149,6 +166,45 @@ def check(command: str, cwd: str) -> None:
         raise Denied("só git de leitura e o scanner da skill")
 
 
+def is_secret(path: Path) -> bool:
+    name = path.name
+    if SECRET_DIRS.intersection(part.lower() for part in path.parts):
+        return True
+    if path.parts[-2:] == (".git", "config"):
+        return True
+    return bool(SECRET_NAME.fullmatch(name)) and not TEMPLATE_NAME.fullmatch(name)
+
+
+def secrets_under(folder: Path) -> bool:
+    for current, dirs, files in os.walk(folder):
+        dirs[:] = [d for d in dirs if d not in {".git", "node_modules"}]
+        if any(is_secret(Path(current, name)) for name in files):
+            return True
+    return False
+
+
+def check_read(tool: str, tool_input: dict, cwd: str) -> None:
+    given = tool_input.get("file_path") if tool == "Read" else tool_input.get("path")
+    if tool == "Read" and not given:
+        raise Denied("Read sem caminho")
+    if tool == "Glob":
+        pattern = str(tool_input.get("pattern", ""))
+        if escapes(pattern):
+            raise Denied("padrão de Glob fora da pasta em revisão")
+    asked = Path(cwd, os.path.expanduser(given or "."))
+    real = asked.resolve()
+    roots = [cwd, os.environ.get("CLAUDE_PROJECT_DIR") or cwd, str(SCANNER.parents[1])]
+    if not any(real.is_relative_to(Path(root).resolve()) for root in roots):
+        raise Denied(f"fora da pasta em revisão: {given}")
+    if tool == "Glob":
+        return
+    if is_secret(asked) or is_secret(real):
+        raise Denied(f"arquivo que pode guardar segredo: {asked.name}")
+    if tool == "Grep" and real.is_dir() and secrets_under(real):
+        if not CODE_GLOB.fullmatch(str(tool_input.get("glob", ""))):
+            raise Denied("há arquivo de segredo na busca; repita com glob de código, como *.{ts,tsx}")
+
+
 def main(argv: list[str]) -> int:
     try:
         parser = argparse.ArgumentParser(description="Hook que limita o Bash do revisor.")
@@ -157,9 +213,11 @@ def main(argv: list[str]) -> int:
         data = json.load(sys.stdin)
         if options.only_agent and data.get("agent_type") not in options.only_agent:
             return 0
-        if data.get("tool_name") != "Bash":
-            return 0
-        check(data["tool_input"]["command"], data["cwd"])
+        tool = data.get("tool_name")
+        if tool == "Bash":
+            check(data["tool_input"]["command"], data["cwd"])
+        elif tool in {"Read", "Grep", "Glob"}:
+            check_read(tool, data["tool_input"], data["cwd"])
     except Denied as reason:
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
