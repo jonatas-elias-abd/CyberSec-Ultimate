@@ -1,0 +1,10 @@
+{
+  "name": "cybersec-ultimate",
+  "version": "1.0.0",
+  "description": "Agente e skill de revisão de segurança para Claude Code: OWASP, Next.js, Drizzle/Neon e defesa contra prompt injection.",
+  "author": {
+    "name": "Jonatas Elias Abd"
+  },
+  "license": "MIT",
+  "keywords": ["security", "owasp", "claude-code", "nextjs"]
+}

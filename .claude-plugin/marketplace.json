@@ -1,0 +1,16 @@
+{
+  "name": "cybersec-ultimate",
+  "owner": {
+    "name": "Jonatas Elias Abd"
+  },
+  "metadata": {
+    "description": "Marketplace com o plugin CyberSec Ultimate para Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "cybersec-ultimate",
+      "source": "./",
+      "description": "Revisão de segurança somente leitura, com skill de checklists e scanner local de Unicode oculto."
+    }
+  ]
+}

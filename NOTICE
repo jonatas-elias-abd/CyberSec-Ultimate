@@ -1,0 +1,37 @@
+# Avisos e créditos
+
+Este repositório está sob a licença MIT (arquivo `LICENSE`). O texto do agente,
+da skill, das referências, do scanner e dos relatórios foi escrito em português
+do Brasil para este projeto. As ideias de fluxo de revisão, triagem e formato de
+achado foram inspiradas em fontes públicas auditadas em 30 de dezembro de 2026.
+Nenhum arquivo dessas fontes foi copiado para cá.
+
+## Fontes consultadas e licenças
+
+| Fonte | Licença observada | Uso neste repositório |
+| --- | --- | --- |
+| agamm/claude-code-owasp | MIT | Inspiração de fluxo, triagem e nomes públicos OWASP. Texto reescrito. |
+| anthropics/claude-code-security-review | MIT | Inspiração de revisão de diff com foco em falso positivo. Texto reescrito. |
+| addyosmani/agent-skills (`security-and-hardening`) | MIT | Inspiração de endurecimento web. Texto reescrito. |
+| OWASP/secure-agent-playbook (`api-security-review`) | CC-BY-4.0 | Inspiração da lista OWASP API Security Top 10 (2023). Texto reescrito. |
+| wshobson/agents (plugins de segurança) | MIT | Consulta. Nada copiado. |
+| mfkocalar/OWASP-Security-Skills | MIT | Consulta. Nada copiado. |
+| VoltAgent/awesome-claude-code-subagents | MIT | Consulta dos agentes de segurança e de frontend. Nada copiado. |
+| anthropics/skills (`frontend-design`) | Apache-2.0 no `LICENSE.txt` da skill | Consulta. Nada copiado. |
+| anthropics/claude-plugins-official (`frontend-design`) | Apache-2.0 | Consulta. Nada copiado. |
+| Yeachan-Heo/oh-my-claudecode (`agents/designer.md`) | MIT | Consulta. Nada copiado. |
+| trailofbits/skills | CC-BY-SA-4.0 | Consulta de ideias (revisão diferencial, Semgrep). Texto não copiado, para manter este repositório em MIT. |
+
+## Padrões públicos citados pelo nome
+
+Os nomes e números de OWASP Top 10:2025, OWASP ASVS 5.0, OWASP API Security
+Top 10 (2023), OWASP Top 10 for LLM Applications (2026) e OWASP Top 10 for
+Agentic Applications (2026) são referências públicas da OWASP Foundation.
+Confira sempre o texto oficial em https://owasp.org antes de uma avaliação formal.
+Os identificadores de requisito do ASVS 5.0 não coincidem com os do ASVS 4.0.
+
+## O que ficou de fora de propósito
+
+- Conteúdo de qualquer fonte classificada como NÃO SEGURA. Nesta auditoria, nenhuma das fontes pedidas recebeu esse veredito.
+- Procedimentos ofensivos de exploração, payloads e passos de teste de invasão.
+- O texto integral das skills de terceiros.

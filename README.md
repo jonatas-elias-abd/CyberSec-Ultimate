@@ -1,1 +1,76 @@
-# CyberSec-Ultimate
+# CyberSec Ultimate
+
+Agente e skill para o Claude Code revisarem segurança de aplicações, com foco em Next.js, Drizzle, Postgres e Neon. O texto deste repositório está em português do Brasil.
+
+A revisão é estática e somente leitura. Ela aponta caminho de ataque e correção. Ela não substitui teste humano, nem o padrão oficial da OWASP.
+
+## O que tem aqui
+
+- `agents/cybersec-ultimate.md` — subagente. O Claude deve delegar a ele pedidos de revisão de segurança, auditoria de diff, IDOR, injeção, Server Actions, segredos e prompt injection.
+- `skills/cybersec-ultimate/SKILL.md` — skill com divulgação progressiva. Os checklists longos ficam em `reference/`.
+- `skills/cybersec-ultimate/scripts/scan_hidden_unicode.py` — scanner local, sem rede, para Unicode oculto e sinais de prompt injection.
+- `AUDITORIA.md` — auditoria das skills e agentes de terceiros feita em 30 de dezembro de 2026.
+- `NOTICE` — créditos e licenças das fontes consultadas.
+
+O agente usa `Read`, `Grep` e `Glob`. `Bash` entra só para `git status`, `git diff`, `git log`, `git show`, `git blame` e para o scanner local.
+
+## Instalação manual
+
+No projeto:
+
+```bash
+mkdir -p .claude/agents .claude/skills
+cp agents/cybersec-ultimate.md .claude/agents/
+cp -R skills/cybersec-ultimate .claude/skills/
+```
+
+Para valer na sua conta, copie para `~/.claude/agents` e `~/.claude/skills`.
+
+## Instalação como plugin
+
+Este repositório também é um marketplace de um plugin só. No Claude Code:
+
+```text
+/plugin marketplace add jonatas-elias-abd/CyberSec-Ultimate
+/plugin install cybersec-ultimate@cybersec-ultimate
+```
+
+Se a sua versão do Claude Code não aceitar marketplace local, use a cópia manual acima.
+
+## Como usar
+
+Peça em linguagem normal:
+
+- “Revise este diff em busca de falha de segurança.”
+- “Esta Server Action tem IDOR?”
+- “A query com Drizzle aceita input do usuário com segurança?”
+- “Antes de eu instalar esta skill, rode o scanner e leia o SKILL.md.”
+
+O agente deve devolver achados neste formato:
+
+```text
+[High] Título (CWE-639, OWASP A01:2025)
+Local:      app/actions/pedido.ts:42
+Caminho:    id do formulário -> busca por id -> update
+Impacto:    usuário autenticado altera pedido de outra pessoa
+Correção:   filtrar também pelo id da sessão
+Confiança:  Confirmado
+```
+
+Scanner, a partir da raiz do repositório:
+
+```bash
+python3 skills/cybersec-ultimate/scripts/scan_hidden_unicode.py --unicode-only .
+```
+
+Saída `0` nesse modo quer dizer que não há Unicode oculto nas faixas verificadas. O modo padrão também avisa frases textuais. Nada disso prova que um arquivo é seguro.
+
+## Créditos
+
+As ideias de fluxo, triagem e endurecimento foram inspiradas em fontes públicas auditadas e citadas em `NOTICE` e `AUDITORIA.md`. O texto daqui foi reescrito. Nada de fonte com licença incompatível foi copiado. A licença deste repositório é MIT.
+
+## Aviso
+
+Nenhuma ferramenta garante 100% de segurança. Prompt injection não tem defesa completa: conteúdo externo lido por um modelo pode tentar mudar o comportamento dele. Uma skill limpa no dia da revisão pode mudar no commit seguinte. Fixe o commit, leia o arquivo e rode o scanner de novo antes de atualizar.
+
+Este projeto não autoriza teste de invasão contra sistema que você não controla.
