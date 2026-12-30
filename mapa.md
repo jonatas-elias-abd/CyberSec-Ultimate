@@ -45,7 +45,7 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | `reference/revisao-diferencial.md` | Revisão de PR, commit ou diff: ordem, profundidade, comandos git permitidos, saída. | Fluxo de revisão de mudança. |
 | `reference/triagem-relatorio.md` | Confirmação antes de reportar, severidades, formato do relatório. | Corte de falso positivo e formato. |
 | `reference/auditoria-skills.md` | Checklist antes de instalar skill de terceiro: origem, scanner, leitura manual, decisão. | Processo de auditoria de skill. |
-| `scripts/scan_hidden_unicode.py` | Scanner local, sem rede. `INVISIBLE` (faixas Unicode), `PROMPT_RULES` (frases), `B64`, `COMMENT_HINT`, `BINARY_SUFFIXES`, `SKIP_DIRS`, `MAX_BYTES`, `DEFAULT_FAIL`, `check_link`, `scan_tree`, `decode`, `scan_file`, `main` (opções `--unicode-only`, `--strict`, `--ignorar`, códigos de saída 0, 1, 2). | Detecção, opções e códigos de saída. |
+| `scripts/scan_hidden_unicode.py` | Scanner local, sem rede. `INVISIBLE` (faixas Unicode), `EMOJI_SELECTORS`, `is_hidden`, `PipedToShell`, `html_comments`, `PROMPT_RULES` (frases), `B64`, `COMMENT_HINT`, `BINARY_SUFFIXES`, `SKIP_DIRS`, `MAX_BYTES`, `DEFAULT_FAIL`, `check_link`, `scan_tree`, `decode`, `scan_file`, `main` (opções `--unicode-only`, `--strict`, `--ignorar`, códigos de saída 0, 1, 2). | Detecção, opções e códigos de saída. |
 | `scripts/guard_bash.py` | Hook `PreToolUse`: `FORBIDDEN`, `FLAGS`, `SUBCOMMANDS`, `SAFE_CONFIG`, `check_git`, `check_scanner`, `check_repository`. Falha fechada. | O que o agente pode rodar. |
 
 ## Mudou isto, confira aquilo
@@ -64,3 +64,5 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | Nome do plugin ou do agente | `--only-agent` em `hooks/hooks.json` |
 | Pasta da skill | caminhos do hook em `hooks/hooks.json` e no frontmatter do agente |
 | Nome do job de CI | verificação obrigatória na proteção da `main`, se configurada no GitHub |
+| Faixas Unicode detectadas | lista em `reference/auditoria-skills.md` |
+| Mudança que o usuário do plugin precisa receber | subir `version` em `plugin.json` |

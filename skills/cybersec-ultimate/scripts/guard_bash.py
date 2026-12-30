@@ -24,8 +24,9 @@ from pathlib import Path
 
 SCANNER = Path(__file__).resolve().with_name("scan_hidden_unicode.py")
 
-# Encadeamento, redirecionamento, substituição, glob e escape.
-FORBIDDEN = set(";&|<>$`(){}*?[]\\\n\r")
+# Encadeamento, redirecionamento, substituição, glob, escape e comentário.
+# Com "#", o hook leria argumentos que o shell descarta.
+FORBIDDEN = set(";&|<>$`(){}*?[]#\\\n\r")
 
 # Opções aceitas por inteiro. O git aceita nome longo abreviado, por isso a
 # lista é de liberação, não de bloqueio.
@@ -41,6 +42,8 @@ VALUE_OPTION = re.compile(
     r"-U\d+|-\d+|-n\d*|-L\d+,\+?\d+|--(unified|max-count)=\d+|--(since|until|author|grep|date)=.*"
 )
 FORMAT_OPTION = re.compile(r"--(format|pretty)=.*")
+# %G pede verificação de assinatura, também com os modificadores + - e espaço.
+SIGNATURE = re.compile(r"%[-+ ]?G")
 SUBCOMMANDS = {"status", "diff", "log", "show", "blame"}
 
 # Chaves de configuração local que não fazem o git executar programas.
@@ -100,12 +103,13 @@ def check_git(tokens: list[str], cwd: str) -> None:
         elif arg == "--":
             paths_only = True
         elif FORMAT_OPTION.fullmatch(arg):
-            if "%G" in arg:
+            if SIGNATURE.search(arg):
                 raise Denied("formato com verificação de assinatura")
         elif arg not in FLAGS and not VALUE_OPTION.fullmatch(arg):
             raise Denied(f"opção não liberada: {arg}")
-    if command in {"status", "diff"} and "--ignore-submodules=all" not in rest:
-        raise Denied(f"use git {command} --ignore-submodules=all")
+    # Na primeira posição: depois de "--" seria lida como caminho.
+    if command in {"status", "diff"} and rest[:1] != ["--ignore-submodules=all"]:
+        raise Denied(f"use git {command} --ignore-submodules=all antes das outras opções")
     check_repository(cwd)
 
 
@@ -132,7 +136,7 @@ def check_scanner(tokens: list[str], cwd: str) -> None:
 
 def check(command: str, cwd: str) -> None:
     if FORBIDDEN.intersection(command):
-        raise Denied("sem encadeamento, redirecionamento, variável, glob ou escape")
+        raise Denied("sem encadeamento, redirecionamento, variável, glob, escape ou #")
     # Entre aspas o shell não expande ~, e o caminho verificado seria outro.
     if '"~' in command or "'~" in command:
         raise Denied("não coloque ~ entre aspas")

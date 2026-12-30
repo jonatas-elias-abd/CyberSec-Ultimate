@@ -54,6 +54,12 @@ class GuardTest(unittest.TestCase):
             "git push",
             "git -c core.fsmonitor=x status --ignore-submodules=all",
             "git status",
+            "git status # --ignore-submodules=all",
+            "git status -- --ignore-submodules=all",
+            "git status --short --ignore-submodules=all",
+            "git log --format=%+GS",
+            "git log --format=%-GK",
+            "git log --pretty=format:%+GF",
             "git log; id",
             "git log && id",
             "git log | sh",
@@ -96,6 +102,40 @@ class GuardTest(unittest.TestCase):
                 self.assertEqual(self.decide("git log"), "deny")
                 self.git("config", "--unset", key)
                 self.assertEqual(self.decide("git log"), "pass")
+
+    def test_allowed_commands_do_not_run_submodule_programs(self):
+        """Executa de verdade o que o hook libera, com um submódulo hostil."""
+        who = ("-c", "user.name=t", "-c", "user.email=t@t", "-c", "protocol.file.allow=always")
+        with tempfile.TemporaryDirectory() as temp:
+            source, marker = Path(temp) / "origem", Path(temp) / "executou"
+            source.mkdir()
+
+            def run(cwd, *args):
+                subprocess.run(["git", *who, *args], cwd=cwd, check=True, capture_output=True)
+
+            run(source, "init", "-q")
+            (source / "a").write_text("x\n")
+            run(source, "add", "a")
+            run(source, "commit", "-qm", "a")
+            run(self.repo, "submodule", "add", "-q", str(source), "sub")
+            run(self.repo, "commit", "-qm", "sub")
+            program = Path(temp) / "programa.sh"
+            program.write_text(f"#!/bin/sh\ntouch '{marker}'\n")
+            program.chmod(0o755)
+            run(self.repo / "sub", "config", "core.fsmonitor", str(program))
+            (self.repo / "sub/a").write_text("y\n")
+            for command in (
+                "git status --ignore-submodules=all",
+                "git diff --ignore-submodules=all",
+                "git diff --ignore-submodules=all HEAD",
+                "git log -p",
+                "git show HEAD",
+                "git blame .gitmodules",
+            ):
+                with self.subTest(command):
+                    self.assertEqual(self.decide(command), "pass")
+                    subprocess.run(["sh", "-c", command], cwd=self.repo, check=True, capture_output=True)
+                    self.assertFalse(marker.exists())
 
     def test_index_hook(self):
         (self.repo / ".git/hooks/post-index-change").write_text("#!/bin/sh\n")

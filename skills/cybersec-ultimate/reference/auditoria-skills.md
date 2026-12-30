@@ -22,6 +22,8 @@ O script é local, somente leitura e sem rede. Ele procura:
 - Unicode invisível: U+200B–U+200F, U+2060–U+2064, U+FEFF
 - overrides bidi: U+202A–U+202E e U+2066–U+2069
 - caracteres de tag: U+E0000–U+E007F
+- outros invisíveis: U+00AD, U+034F, U+061C, U+115F, U+1160, U+17B4, U+17B5, U+180B–U+180F, U+3164, U+FFA0, U+FFF9–U+FFFB
+- seletores de variação: U+FE00–U+FE0F e U+E0100–U+E01EF (um U+FE0E ou U+FE0F sozinho depois de um emoji é aceito)
 - comentário HTML com linguagem de instrução
 - blob base64 longo
 - frases de ignore, ocultação, leitura de credencial, `curl | bash`, autoaprovação
