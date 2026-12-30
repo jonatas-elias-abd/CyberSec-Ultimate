@@ -22,8 +22,8 @@ Use quando o pedido for PR, commit ou diff.
 Somente leitura:
 
 ```bash
-git status
-git diff
+git status --ignore-submodules=all
+git diff --ignore-submodules=all
 git log
 git show
 git blame

@@ -1,6 +1,6 @@
 # Mapa do repositório
 
-CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança somente leitura, distribuídos como plugin. Texto em português do Brasil. Licença MIT. O único código executável é o scanner em Python.
+CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança somente leitura, distribuídos como plugin. Texto em português do Brasil. Licença MIT. O código executável são dois scripts Python: o scanner e o hook que limita o Bash.
 
 ## Raiz
 
@@ -13,6 +13,7 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | `NOTICE` | Créditos, licença de cada fonte consultada, padrões OWASP citados, o que ficou de fora. | Atribuição e licenças. |
 | `LICENSE` | Texto da licença MIT. | Termos de licença. |
 | `.gitignore` | Arquivos que não vão para o git. | Excluir gerados. |
+| `tests/test_guard_bash.py` | Testes do hook: comandos liberados e negados, configuração git perigosa. | Cobrir mudança no hook. |
 | `tests/test_scan_hidden_unicode.py` | Testes do scanner; criam os arquivos de ataque em pasta temporária. | Cobrir mudança no scanner. |
 
 ## Plugin
@@ -21,12 +22,13 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | --- | --- | --- |
 | `.claude-plugin/plugin.json` | Manifesto: nome, versão, descrição, autor, licença, palavras-chave. | Versão e metadados do plugin. |
 | `.claude-plugin/marketplace.json` | Marketplace de um plugin só, com origem `./`. | Como o plugin é listado e instalado. |
+| `hooks/hooks.json` | Liga o `guard_bash.py` ao Bash do agente na instalação por plugin. | Registro do hook no plugin. |
 
 ## Agente
 
 | Arquivo | Resumo | Mexa aqui para |
 | --- | --- | --- |
-| `agents/cybersec-ultimate.md` | Subagente revisor: quando é acionado (`description`), ferramentas, limites, carga da skill, fluxo, triagem, o que revisar, revisão diferencial, formato e severidades do relatório. | Comportamento, permissões e critérios do revisor. |
+| `agents/cybersec-ultimate.md` | Subagente revisor: quando é acionado (`description`), ferramentas, hook da instalação manual (frontmatter), limites, carga da skill, fluxo, triagem, o que revisar, revisão diferencial, formato e severidades do relatório. | Comportamento, permissões e critérios do revisor. |
 
 ## Skill (`skills/cybersec-ultimate/`)
 
@@ -42,6 +44,7 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | `reference/triagem-relatorio.md` | Confirmação antes de reportar, severidades, formato do relatório. | Corte de falso positivo e formato. |
 | `reference/auditoria-skills.md` | Checklist antes de instalar skill de terceiro: origem, scanner, leitura manual, decisão. | Processo de auditoria de skill. |
 | `scripts/scan_hidden_unicode.py` | Scanner local, sem rede. `INVISIBLE` (faixas Unicode), `PROMPT_RULES` (frases), `B64`, `COMMENT_HINT`, `BINARY_SUFFIXES`, `SKIP_DIRS`, `MAX_BYTES`, `DEFAULT_FAIL`, `check_link`, `scan_tree`, `decode`, `scan_file`, `main` (opções `--unicode-only`, `--strict`, `--ignorar`, códigos de saída 0, 1, 2). | Detecção, opções e códigos de saída. |
+| `scripts/guard_bash.py` | Hook `PreToolUse`: `FORBIDDEN`, `FLAGS`, `SUBCOMMANDS`, `SAFE_CONFIG`, `check_git`, `check_scanner`, `check_repository`. Falha fechada. | O que o agente pode rodar. |
 
 ## Mudou isto, confira aquilo
 
@@ -49,10 +52,12 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | --- | --- |
 | Formato do relatório ou severidades | `agents/cybersec-ultimate.md`, `reference/triagem-relatorio.md`, exemplo no `README.md` |
 | Critérios de triagem | `agents/cybersec-ultimate.md`, `reference/triagem-relatorio.md` |
-| Comandos ou ferramentas permitidos | `agents/cybersec-ultimate.md`, `reference/revisao-diferencial.md`, `README.md` |
+| Comandos ou ferramentas permitidos | `scripts/guard_bash.py`, `tests/test_guard_bash.py`, `agents/cybersec-ultimate.md`, `reference/revisao-diferencial.md`, `README.md` |
 | Opções, regras ou códigos de saída do scanner | docstring do script, `tests/test_scan_hidden_unicode.py`, `SKILL.md`, `reference/auditoria-skills.md`, `README.md` |
 | Caminho do scanner ou pasta da skill (plugin, conta, projeto) | `agents/cybersec-ultimate.md` (seção "Pasta da skill"), `SKILL.md` (`${CLAUDE_SKILL_DIR}`), `reference/auditoria-skills.md`, `README.md` |
 | Arquivo em `reference/` criado, removido ou renomeado | tabela em `SKILL.md` |
 | Versão de padrão OWASP | `reference/owasp.md`, `agents/cybersec-ultimate.md`, `NOTICE` |
 | Nome ou descrição do plugin | `plugin.json`, `marketplace.json`, `README.md` |
 | Fonte externa nova ou reauditada | `AUDITORIA.md`, `NOTICE` |
+| Nome do plugin ou do agente | `--only-agent` em `hooks/hooks.json` |
+| Pasta da skill | caminhos do hook em `hooks/hooks.json` e no frontmatter do agente |

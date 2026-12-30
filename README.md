@@ -12,7 +12,9 @@ A revisão é estática e somente leitura. Ela aponta caminho de ataque e corre�
 - `AUDITORIA.md` — auditoria das skills e agentes de terceiros feita em 30 de dezembro de 2026.
 - `NOTICE` — créditos e licenças das fontes consultadas.
 
-O agente usa `Read`, `Grep` e `Glob`. `Bash` entra só para `git status`, `git diff`, `git log`, `git show`, `git blame` e para o scanner local.
+O agente usa `Read`, `Grep` e `Glob`. `Bash` entra só para `git status`, `git diff`, `git log`, `git show`, `git blame` e para o scanner local. Um hook (`scripts/guard_bash.py`) nega os outros comandos e também o git em repositório cuja configuração local possa executar programas.
+
+Limites do hook: ele precisa de `python3` e de um shell POSIX; não foi testado no Windows. Na instalação por plugin, se o `python3` não existir, o comando passa sem verificação. Ele limita só o `Bash`, não o que o agente lê com `Read`.
 
 ## Instalação manual
 
@@ -25,6 +27,8 @@ cp -R skills/cybersec-ultimate .claude/skills/
 ```
 
 Para valer na sua conta, copie para `~/.claude/agents` e `~/.claude/skills`.
+
+**Prefira a instalação na conta ou por plugin.** Na instalação dentro do projeto, o hook que limita o `Bash` só roda depois de você aceitar o diálogo de confiança da pasta. Sem isso, o Claude Code executa o agente **sem o bloqueio** e sem aviso na conversa.
 
 ## Instalação como plugin
 
