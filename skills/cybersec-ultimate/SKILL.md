@@ -49,7 +49,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/scan_hidden_unicode.py" --unicode-only cami
 
 `${CLAUDE_SKILL_DIR}` é a pasta deste `SKILL.md`. O Claude Code preenche o valor quando carrega a skill; se o arquivo for aberto como texto, substitua pelo caminho da pasta.
 
-Saída `0` no modo padrão significa que não há Unicode oculto, comentário HTML suspeito nem blob longo. Frases defensivas podem aparecer como aviso. `--strict` também falha nessas frases. `--unicode-only` confere só as faixas invisíveis. Nada disso prova que a skill é segura. Um acerto em texto defensivo pede leitura humana.
+Saída `0` no modo padrão significa que não há Unicode oculto, comentário HTML suspeito nem blob longo no que foi varrido, e que nada ficou sem verificar. Frases defensivas podem aparecer como aviso. `--strict` também falha nessas frases. `--unicode-only` mostra só caracteres invisíveis e o que não foi verificado. Só `.git` fica fora por padrão; `--ignorar NOME` exclui outras pastas. Leia na saída de erro o que foi pulado. Nada disso prova que a skill é segura. Um acerto em texto defensivo pede leitura humana.
 
 Detalhes em `reference/auditoria-skills.md`.
 

@@ -63,7 +63,13 @@ Scanner, a partir da raiz do repositório:
 python3 skills/cybersec-ultimate/scripts/scan_hidden_unicode.py --unicode-only .
 ```
 
-Saída `0` nesse modo quer dizer que não há Unicode oculto nas faixas verificadas. O modo padrão também avisa frases textuais. Nada disso prova que um arquivo é seguro.
+Saída `0` nesse modo quer dizer que não há Unicode oculto nas faixas verificadas e que nenhum arquivo de texto ficou sem verificar. A saída de erro lista o que foi pulado (`.git`, binários comuns e pastas passadas em `--ignorar`). O modo padrão também avisa frases textuais. Nada disso prova que um arquivo é seguro.
+
+Testes do scanner:
+
+```bash
+python3 -B -m unittest discover -s tests
+```
 
 ## Créditos
 

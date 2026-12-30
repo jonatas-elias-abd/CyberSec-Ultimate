@@ -12,6 +12,8 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | `AUDITORIA.md` | Auditoria datada de skills e agentes de terceiros: vereditos, commits auditados, método, evidências por fonte, listas de skills falsas, riscos residuais. | Registrar ou refazer auditoria de fonte externa. |
 | `NOTICE` | Créditos, licença de cada fonte consultada, padrões OWASP citados, o que ficou de fora. | Atribuição e licenças. |
 | `LICENSE` | Texto da licença MIT. | Termos de licença. |
+| `.gitignore` | Arquivos que não vão para o git. | Excluir gerados. |
+| `tests/test_scan_hidden_unicode.py` | Testes do scanner; criam os arquivos de ataque em pasta temporária. | Cobrir mudança no scanner. |
 
 ## Plugin
 
@@ -39,7 +41,7 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | `reference/revisao-diferencial.md` | Revisão de PR, commit ou diff: ordem, profundidade, comandos git permitidos, saída. | Fluxo de revisão de mudança. |
 | `reference/triagem-relatorio.md` | Confirmação antes de reportar, severidades, formato do relatório. | Corte de falso positivo e formato. |
 | `reference/auditoria-skills.md` | Checklist antes de instalar skill de terceiro: origem, scanner, leitura manual, decisão. | Processo de auditoria de skill. |
-| `scripts/scan_hidden_unicode.py` | Scanner local, sem rede. `INVISIBLE` (faixas Unicode), `PROMPT_RULES` (frases), `B64`, `COMMENT_HINT`, `TEXT_SUFFIXES`, `SKIP_DIRS`, `iter_files`, `scan_file`, `main` (opções `--unicode-only` e `--strict`, códigos de saída 0, 1, 2). | Detecção, opções e códigos de saída. |
+| `scripts/scan_hidden_unicode.py` | Scanner local, sem rede. `INVISIBLE` (faixas Unicode), `PROMPT_RULES` (frases), `B64`, `COMMENT_HINT`, `BINARY_SUFFIXES`, `SKIP_DIRS`, `MAX_BYTES`, `DEFAULT_FAIL`, `check_link`, `scan_tree`, `decode`, `scan_file`, `main` (opções `--unicode-only`, `--strict`, `--ignorar`, códigos de saída 0, 1, 2). | Detecção, opções e códigos de saída. |
 
 ## Mudou isto, confira aquilo
 
@@ -48,7 +50,7 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | Formato do relatório ou severidades | `agents/cybersec-ultimate.md`, `reference/triagem-relatorio.md`, exemplo no `README.md` |
 | Critérios de triagem | `agents/cybersec-ultimate.md`, `reference/triagem-relatorio.md` |
 | Comandos ou ferramentas permitidos | `agents/cybersec-ultimate.md`, `reference/revisao-diferencial.md`, `README.md` |
-| Opções, regras ou códigos de saída do scanner | docstring do script, `SKILL.md`, `reference/auditoria-skills.md`, `README.md` |
+| Opções, regras ou códigos de saída do scanner | docstring do script, `tests/test_scan_hidden_unicode.py`, `SKILL.md`, `reference/auditoria-skills.md`, `README.md` |
 | Caminho do scanner ou pasta da skill (plugin, conta, projeto) | `agents/cybersec-ultimate.md` (seção "Pasta da skill"), `SKILL.md` (`${CLAUDE_SKILL_DIR}`), `reference/auditoria-skills.md`, `README.md` |
 | Arquivo em `reference/` criado, removido ou renomeado | tabela em `SKILL.md` |
 | Versão de padrão OWASP | `reference/owasp.md`, `agents/cybersec-ultimate.md`, `NOTICE` |
