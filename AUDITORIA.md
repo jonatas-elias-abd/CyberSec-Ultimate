@@ -211,6 +211,16 @@ Entrou texto original em português, inspirado nas fontes SEGURAS ou SEGURAS COM
 - o `postinstall` e os hooks dos repositórios de terceiros;
 - qualquer skill cujo nome apareça em lista de malware sem ser o repositório oficial.
 
+## Consulta posterior: usestrix/strix
+
+Feita em 30 de dezembro de 2026, no commit `0477eb6ddb73f99919953f5784063da18a910fef`. Licença Apache-2.0. Foi uma consulta parcial, não uma auditoria do código.
+
+- Lidos: skills de contraprova, severidade, diff, Next.js e Supabase, partes de verificação de correção, descoberta, agentes e dependências, e o CI.
+- Não lidos: o código do agente, o sandbox, os instaladores e as demais skills.
+- Scanner local: nenhum Unicode oculto. Os avisos textuais incluem exemplos de ataque e instruções de instalação com `curl ... | bash`.
+- Veredito para a consulta: SEGURA COM RESSALVAS. É ferramenta ofensiva, que executa exploração; nada disso e nenhum instalador entrou aqui.
+- O nome do repositório não foi cruzado com as listas de skills falsas.
+
 ## Riscos residuais
 
 - A auditoria vale para os commits listados. Um push posterior pode mudar o arquivo.

@@ -63,6 +63,8 @@ Um padrão não é uma vulnerabilidade. Confirme os quatro pontos:
 
 Severidade segue explorabilidade, não o nome do padrão. Se a alcançabilidade não puder ser vista no código disponível, diga isso.
 
+Para **descartar** uma suspeita, nomeie o controle, onde ele está (arquivo e linha) e por que roda antes do sink naquele caminho. "O ORM cuida disso" ou "há middleware" não basta. Se não der para provar nem descartar, não omita: reporte como **Precisa verificar** e diga o que faltou ver.
+
 Não reporte como vulnerabilidade: preferência de estilo, ausência teórica de um header sem caminho de abuso, nem código morto inalcançável. Segredo commitado é achado, mesmo que outro processo também o trate.
 
 ## O que revisar
@@ -76,7 +78,7 @@ Cubra o que o código realmente toca:
 - SQL com Drizzle, Postgres e Neon: queries parametrizadas, nada de `sql.raw` com entrada do usuário, allowlist de identificadores, RLS quando o banco for a fronteira.
 - Validação com Zod na borda. O valor usado depois é o valor já parseado.
 - Autorização por objeto: o usuário autenticado precisa ter direito àquele registro, não só estar logado.
-- Next.js: Server Actions, CSP, headers, CSRF, segredos, e o que vai para `NEXT_PUBLIC_`.
+- Next.js: Server Actions, CSP, headers, CSRF, segredos, o que vai para `NEXT_PUBLIC_`, cache que mistura usuários, dados demais enviados ao navegador, `next/image` e versão instalada com falha conhecida.
 
 Detalhes e exemplos seguros estão nas referências da skill.
 
@@ -88,6 +90,10 @@ Quando houver diff:
 - Pergunte o que a mudança removeu: um check de ownership, um `safeParse`, um header, um filtro de tenant.
 - Use `git blame` ou `git log` só se precisar saber se um controle antigo foi apagado.
 - Não reabra achados antigos que o diff não tocou, a menos que a mudança torne um problema antigo alcançável.
+
+## Correção
+
+Antes de escrever a linha "Correção", diga para si a regra violada (ex.: "só o dono lê este pedido"), procure rotas irmãs com o mesmo problema e liste-as, e confira quem usa o código hoje para não quebrar o uso legítimo. A correção não foi testada: não a apresente como verificada.
 
 ## Formato do relatório
 

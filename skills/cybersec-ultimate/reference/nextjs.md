@@ -1,4 +1,4 @@
-# Next.js: Server Actions, headers, CSRF e segredos
+# Next.js: Server Actions, headers, CSRF, segredos, cache e versões
 
 ## Server Actions
 
@@ -38,3 +38,38 @@
 ## SSRF e fetch no servidor
 
 Se o servidor busca uma URL que o usuário escolheu: allowlist de esquema e host, bloqueio de IP privado e de metadata de nuvem, e sem seguir redirect às cegas. Isso é A01:2025 (SSRF) e API7.
+
+## Cache entre usuários
+
+- Dado de usuário ou tenant em cache compartilhado (`fetch` em cache, ISR, `use cache`, CDN) precisa da identidade na chave. Sem isso, um usuário recebe o dado de outro.
+- O padrão de cache muda entre versões do Next.js. Confira a versão instalada e a configuração antes de afirmar.
+- Endpoint de revalidação precisa de autenticação ou segredo forte.
+
+## Dados enviados ao navegador
+
+- Tudo que um Server Component passa como prop para um Client Component chega ao navegador, mesmo que a tela não mostre. O mesmo vale para `__NEXT_DATA__` no Pages Router.
+- Procure objeto inteiro do ORM passado adiante: hash de senha, papel, campos internos. A correção é selecionar os campos.
+
+## `next/image`
+
+- `remotePatterns` amplo permite que o otimizador busque URLs que você não pretendia. Campo omitido (`protocol`, `port`, `pathname`, `search`) vale como curinga.
+- O redirect de um host permitido é seguido sem nova checagem.
+- `domains` está obsoleto. Prefira `remotePatterns` específico.
+
+## Versões com falha conhecida
+
+Leia a versão no lockfile, não só no `package.json`. Esta lista não é completa e envelhece: confira os avisos atuais antes de dizer que uma versão é segura.
+
+**CVE-2025-55182, execução remota em React Server Components (Critical).**
+
+- `react-server-dom-webpack`, `-turbopack` e `-parcel`: 19.0.0, 19.1.0, 19.1.1 e 19.2.0. Corrigido em 19.0.1, 19.1.2 e 19.2.1.
+- `next` 15.x e 16.x abaixo de 15.0.5, 15.1.9, 15.2.6, 15.3.6, 15.4.8, 15.5.7 e 16.0.7, na respectiva linha. As canary a partir de 14.3.0-canary.77 também são afetadas.
+- https://github.com/vercel/next.js/security/advisories/GHSA-9qr9-h5gf-34mp
+
+**CVE-2025-29927, bypass de autorização feita em middleware (Critical).**
+
+- `next` abaixo de 12.3.5, 13.5.9, 14.2.25 e 15.2.3, na respectiva linha. A linha 11.x não recebeu correção.
+- Sem atualizar, o aviso recomenda barrar requisições externas com o header `x-middleware-subrequest`. Segundo ele, deploys na Vercel já são protegidos.
+- https://github.com/advisories/GHSA-f82v-jwr5-mffw
+
+Versão vulnerável no lockfile é achado. Diga se o app usa o recurso afetado; se não der para saber, use **Precisa verificar**.
