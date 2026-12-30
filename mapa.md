@@ -1,0 +1,56 @@
+# Mapa do repositório
+
+CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança somente leitura, distribuídos como plugin. Texto em português do Brasil. Licença MIT. O único código executável é o scanner em Python.
+
+## Raiz
+
+| Arquivo | Resumo | Mexa aqui para |
+| --- | --- | --- |
+| `CLAUDE.md` | Regras de trabalho neste repositório: ler o mapa antes, atualizar depois. | Mudar o processo de alteração. |
+| `mapa.md` | Este índice. | Refletir mudanças de estrutura ou de função. |
+| `README.md` | Apresentação, conteúdo, instalação manual e como plugin, exemplos de pedido, formato do achado, uso do scanner, aviso. | Documentação para quem usa. |
+| `AUDITORIA.md` | Auditoria datada de skills e agentes de terceiros: vereditos, commits auditados, método, evidências por fonte, listas de skills falsas, riscos residuais. | Registrar ou refazer auditoria de fonte externa. |
+| `NOTICE` | Créditos, licença de cada fonte consultada, padrões OWASP citados, o que ficou de fora. | Atribuição e licenças. |
+| `LICENSE` | Texto da licença MIT. | Termos de licença. |
+
+## Plugin
+
+| Arquivo | Resumo | Mexa aqui para |
+| --- | --- | --- |
+| `.claude-plugin/plugin.json` | Manifesto: nome, versão, descrição, autor, licença, palavras-chave. | Versão e metadados do plugin. |
+| `.claude-plugin/marketplace.json` | Marketplace de um plugin só, com origem `./`. | Como o plugin é listado e instalado. |
+
+## Agente
+
+| Arquivo | Resumo | Mexa aqui para |
+| --- | --- | --- |
+| `agents/cybersec-ultimate.md` | Subagente revisor: quando é acionado (`description`), ferramentas, limites, carga da skill, fluxo, triagem, o que revisar, revisão diferencial, formato e severidades do relatório. | Comportamento, permissões e critérios do revisor. |
+
+## Skill (`skills/cybersec-ultimate/`)
+
+| Arquivo | Resumo | Mexa aqui para |
+| --- | --- | --- |
+| `SKILL.md` | Porta de entrada: quando usar, tabela de qual referência abrir, fluxo curto, uso do scanner, limites. | Gatilho da skill, adicionar ou remover referência. |
+| `reference/owasp.md` | Top 10:2025, ASVS 5.0, API Top 10 2023, LLM Top 10 2026, agentes. | Classificação de achados. |
+| `reference/sql-drizzle-neon.md` | Injeção de SQL: padrões inseguros e seguros em Drizzle, Postgres e Neon, RLS. | Regras de banco de dados. |
+| `reference/nextjs.md` | Server Actions, middleware, CSRF, headers e CSP, `NEXT_PUBLIC_`, SSRF. | Regras de Next.js. |
+| `reference/authz-zod.md` | Autorização por objeto, IDOR, validação com Zod, caminhos de arquivo, sessão. | Regras de acesso e de validação. |
+| `reference/llm-prompt-injection.md` | Limites da defesa, exigências para app com modelo, sinais de skill hostil. | Regras para LLM, RAG e ferramentas. |
+| `reference/revisao-diferencial.md` | Revisão de PR, commit ou diff: ordem, profundidade, comandos git permitidos, saída. | Fluxo de revisão de mudança. |
+| `reference/triagem-relatorio.md` | Confirmação antes de reportar, severidades, formato do relatório. | Corte de falso positivo e formato. |
+| `reference/auditoria-skills.md` | Checklist antes de instalar skill de terceiro: origem, scanner, leitura manual, decisão. | Processo de auditoria de skill. |
+| `scripts/scan_hidden_unicode.py` | Scanner local, sem rede. `INVISIBLE` (faixas Unicode), `PROMPT_RULES` (frases), `B64`, `COMMENT_HINT`, `TEXT_SUFFIXES`, `SKIP_DIRS`, `iter_files`, `scan_file`, `main` (opções `--unicode-only` e `--strict`, códigos de saída 0, 1, 2). | Detecção, opções e códigos de saída. |
+
+## Mudou isto, confira aquilo
+
+| Mudança | Conferir também |
+| --- | --- |
+| Formato do relatório ou severidades | `agents/cybersec-ultimate.md`, `reference/triagem-relatorio.md`, exemplo no `README.md` |
+| Critérios de triagem | `agents/cybersec-ultimate.md`, `reference/triagem-relatorio.md` |
+| Comandos ou ferramentas permitidos | `agents/cybersec-ultimate.md`, `reference/revisao-diferencial.md`, `README.md` |
+| Opções, regras ou códigos de saída do scanner | docstring do script, `SKILL.md`, `reference/auditoria-skills.md`, `README.md` |
+| Caminho do scanner ou pasta da skill (plugin, conta, projeto) | `agents/cybersec-ultimate.md` (seção "Pasta da skill"), `SKILL.md` (`${CLAUDE_SKILL_DIR}`), `reference/auditoria-skills.md`, `README.md` |
+| Arquivo em `reference/` criado, removido ou renomeado | tabela em `SKILL.md` |
+| Versão de padrão OWASP | `reference/owasp.md`, `agents/cybersec-ultimate.md`, `NOTICE` |
+| Nome ou descrição do plugin | `plugin.json`, `marketplace.json`, `README.md` |
+| Fonte externa nova ou reauditada | `AUDITORIA.md`, `NOTICE` |
