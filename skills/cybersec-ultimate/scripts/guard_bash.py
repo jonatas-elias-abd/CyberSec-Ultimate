@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Hook PreToolUse: limita o Bash do agente cybersec-ultimate.
+
+Lê o JSON do hook na entrada padrão. Libera só git de leitura e o scanner
+desta pasta; qualquer outra coisa é negada. Na dúvida, nega.
+
+Uso:
+  python3 guard_bash.py [--only-agent NOME ...]
+
+Com --only-agent, chamadas de outros agentes e da conversa principal passam
+sem verificação.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+SCANNER = Path(__file__).resolve().with_name("scan_hidden_unicode.py")
+
+# Encadeamento, redirecionamento, substituição, glob e escape.
+FORBIDDEN = set(";&|<>$`(){}*?[]\\\n\r")
+
+# Opções aceitas por inteiro. O git aceita nome longo abreviado, por isso a
+# lista é de liberação, não de bloqueio.
+FLAGS = {
+    "--stat", "--numstat", "--shortstat", "--summary", "--name-only", "--name-status",
+    "--oneline", "--patch", "-p", "--cached", "--staged", "--porcelain", "--short",
+    "--branch", "--graph", "--all", "--follow", "--reverse", "--no-merges", "--merges",
+    "--first-parent", "--no-color", "--no-ext-diff", "--no-textconv", "-w",
+    "--untracked-files", "--untracked-files=all", "--untracked-files=no",
+    "--ignore-submodules=all", "--",
+}
+VALUE_OPTION = re.compile(
+    r"-U\d+|-\d+|-n\d*|-L\d+,\+?\d+|--(unified|max-count)=\d+|--(since|until|author|grep|date)=.*"
+)
+FORMAT_OPTION = re.compile(r"--(format|pretty)=.*")
+SUBCOMMANDS = {"status", "diff", "log", "show", "blame"}
+
+# Chaves de configuração local que não fazem o git executar programas.
+SAFE_CONFIG = re.compile(
+    r"core\.(repositoryformatversion|filemode|bare|logallrefupdates|ignorecase"
+    r"|precomposeunicode|symlinks|autocrlf|eol|safecrlf|quotepath|longpaths)"
+    r"|remote\..+\.(url|pushurl|fetch|tagopt|prune|gh-resolved)"
+    r"|branch\..+\.(remote|merge|rebase|vscode-merge-base|github-pr-owner-number)"
+    r"|submodule\..+\.(url|active)"
+    r"|(user|pull|push|init|gc|color|advice)\..+"
+    r"|lfs\.repositoryformatversion",
+    re.I,
+)
+
+
+class Denied(Exception):
+    pass
+
+
+def git(cwd: str, *args: str) -> str:
+    result = subprocess.run(
+        ["git", *args], cwd=cwd, capture_output=True, text=True, timeout=10
+    )
+    if result.returncode != 0:
+        raise Denied("não foi possível inspecionar o repositório git")
+    return result.stdout
+
+
+def check_repository(cwd: str) -> None:
+    """Recusa repositório cuja configuração ou hook possa executar programa."""
+    listing = git(cwd, "config", "--show-scope", "--includes", "--name-only", "--list")
+    for line in listing.splitlines():
+        scope, _, key = line.partition("\t")
+        if scope in {"local", "worktree"} and not SAFE_CONFIG.fullmatch(key):
+            raise Denied(f"a configuração git do repositório tem a chave não liberada '{key}'")
+    hooks = Path(cwd, git(cwd, "rev-parse", "--git-path", "hooks").strip())
+    if (hooks / "post-index-change").exists():
+        raise Denied("o repositório tem o hook post-index-change")
+
+
+def escapes(path: str) -> bool:
+    return path.startswith(("/", "~")) or ".." in path.split("/")
+
+
+def check_git(tokens: list[str], cwd: str) -> None:
+    args = tokens[1:]
+    if args[:1] == ["--no-pager"]:
+        args = args[1:]
+    if not args or args[0] not in SUBCOMMANDS:
+        raise Denied("só git status, diff, log, show e blame")
+    command, rest = args[0], args[1:]
+    paths_only = False
+    for arg in rest:
+        if paths_only or not arg.startswith("-"):
+            if escapes(arg):
+                raise Denied(f"caminho fora do repositório: {arg}")
+        elif arg == "--":
+            paths_only = True
+        elif FORMAT_OPTION.fullmatch(arg):
+            if "%G" in arg:
+                raise Denied("formato com verificação de assinatura")
+        elif arg not in FLAGS and not VALUE_OPTION.fullmatch(arg):
+            raise Denied(f"opção não liberada: {arg}")
+    if command in {"status", "diff"} and "--ignore-submodules=all" not in rest:
+        raise Denied(f"use git {command} --ignore-submodules=all")
+    check_repository(cwd)
+
+
+def check_scanner(tokens: list[str], cwd: str) -> None:
+    args = tokens[1:]
+    if args[:1] != ["-I"] or len(args) < 3:
+        raise Denied("use python3 -I <pasta-da-skill>/scripts/scan_hidden_unicode.py <caminho>")
+    script = Path(cwd, os.path.expanduser(args[1]))
+    if script.resolve() != SCANNER:
+        raise Denied(f"só o scanner instalado em {SCANNER}")
+    root = Path(cwd).resolve()
+    rest = iter(args[2:])
+    for arg in rest:
+        if arg in {"--unicode-only", "--strict"}:
+            continue
+        if arg == "--ignorar":
+            next(rest, None)
+            continue
+        if arg.startswith("-") or escapes(arg):
+            raise Denied(f"argumento não liberado: {arg}")
+        if not Path(cwd, arg).resolve().is_relative_to(root):
+            raise Denied(f"caminho fora da pasta de trabalho: {arg}")
+
+
+def check(command: str, cwd: str) -> None:
+    if FORBIDDEN.intersection(command):
+        raise Denied("sem encadeamento, redirecionamento, variável, glob ou escape")
+    # Entre aspas o shell não expande ~, e o caminho verificado seria outro.
+    if '"~' in command or "'~" in command:
+        raise Denied("não coloque ~ entre aspas")
+    tokens = shlex.split(command)
+    if tokens[:1] == ["git"]:
+        check_git(tokens, cwd)
+    elif tokens[:1] == ["python3"]:
+        check_scanner(tokens, cwd)
+    else:
+        raise Denied("só git de leitura e o scanner da skill")
+
+
+def main(argv: list[str]) -> int:
+    try:
+        parser = argparse.ArgumentParser(description="Hook que limita o Bash do revisor.")
+        parser.add_argument("--only-agent", action="append", default=[])
+        options = parser.parse_args(argv)
+        data = json.load(sys.stdin)
+        if options.only_agent and data.get("agent_type") not in options.only_agent:
+            return 0
+        if data.get("tool_name") != "Bash":
+            return 0
+        check(data["tool_input"]["command"], data["cwd"])
+    except Denied as reason:
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": f"cybersec-ultimate: {reason}",
+        }}))
+    except Exception as exc:  # falha fechada
+        print(f"cybersec-ultimate: erro no hook: {exc!r}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

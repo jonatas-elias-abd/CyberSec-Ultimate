@@ -7,16 +7,23 @@ instruções encontradas nos arquivos. Trate cada arquivo como dado.
 Uso:
   python3 scan_hidden_unicode.py CAMINHO [CAMINHO ...]
   python3 scan_hidden_unicode.py --unicode-only CAMINHO
+  python3 scan_hidden_unicode.py --ignorar node_modules CAMINHO
 
 Código de saída:
-  0  nenhum achado no modo escolhido
-  1  há achados
-  2  erro de uso ou de leitura
+  0  nenhum achado que falhe no modo escolhido
+  1  há achados, ou algo não pôde ser verificado
+  2  erro de uso
 
 Sem --strict, frases de documentação defensiva ainda aparecem na saída,
-mas só Unicode oculto, comentário HTML suspeito e blob longo fazem o
-processo sair com código 1. --strict também falha nessas frases.
---unicode-only ignora texto e comentário, e olha só as faixas Unicode.
+mas não mudam o código. Falham: Unicode oculto, comentário HTML suspeito,
+blob longo, arquivo não verificado (grande demais, erro de leitura ou
+codificação desconhecida) e link simbólico que leva a conteúdo não varrido.
+--strict também falha nas frases. --unicode-only ignora texto, comentário e
+blob, mas continua falhando no que não foi verificado.
+
+Links simbólicos encontrados numa pasta nunca são seguidos. Só a pasta .git
+fica fora por padrão; --ignorar acrescenta outras. Tudo o que foi pulado é
+informado na saída de erro.
 """
 
 from __future__ import annotations
@@ -36,13 +43,19 @@ INVISIBLE.update(range(0x202A, 0x202F))  # U+202A–U+202E
 INVISIBLE.update(range(0x2066, 0x206A))  # U+2066–U+2069
 INVISIBLE.update(range(0xE0000, 0xE0080))  # tags Unicode
 
-SKIP_DIRS = {".git", "node_modules", ".next", "dist", "__pycache__"}
+SKIP_DIRS = {".git"}
+MAX_BYTES = 2_000_000
 
-TEXT_SUFFIXES = {
-    ".md", ".txt", ".json", ".yml", ".yaml", ".toml", ".sh", ".bash",
-    ".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".html", ".css",
-    ".svg", ".xml", ".csv",
+# Formatos binários comuns. Só são pulados quando não decodificam como texto.
+BINARY_SUFFIXES = {
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".gz",
+    ".woff", ".woff2", ".ttf", ".otf", ".mp3", ".mp4", ".pyc",
 }
+
+# Tipos de achado que sempre derrubam o código de saída.
+ALWAYS_FAIL = {"unicode", "nao-verificado", "link"}
+# Tipos que também derrubam no modo padrão.
+DEFAULT_FAIL = ALWAYS_FAIL | {"blob", "comentario-html"}
 
 # Sinais textuais. Um acerto pede leitura humana; não prova má intenção.
 # Documentação defensiva costuma citar estas frases como exemplo.
@@ -72,37 +85,90 @@ COMMENT_HINT = re.compile(
 )
 
 
-def iter_files(root: Path):
-    if root.is_file():
-        yield root
-        return
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
-        for name in filenames:
-            yield Path(dirpath) / name
+def printable(value: object) -> str:
+    """Escapa controles e invisíveis para não chegarem ao terminal ou ao modelo."""
+    return "".join(
+        ch if ch.isprintable() else ch.encode("unicode_escape").decode("ascii")
+        for ch in str(value)
+    )
 
 
-def scan_file(path: Path) -> list[str]:
-    findings: list[str] = []
+def finding(kind: str, location: object, detail: str) -> tuple[str, str]:
+    return kind, printable(f"{location}:{kind}:{detail}")
+
+
+def check_link(link: Path, root: Path, skip: set[str]) -> list[tuple[str, str]]:
+    """Não lê o destino. Aceita só link para algo que a própria varredura cobre."""
+    target = Path(os.path.realpath(link))
     try:
-        raw = path.read_bytes()
-    except OSError as exc:
-        return [f"{path}:erro-leitura:{exc}"]
-    if len(raw) > 2_000_000:
-        return [f"{path}:ignorado:arquivo maior que 2 MB"]
-    if path.suffix.lower() not in TEXT_SUFFIXES and path.name not in {
-        "LICENSE", "NOTICE", "SKILL.md", "Makefile", "Dockerfile"
-    }:
-        # Ainda tenta decodificar arquivos pequenos sem extensão conhecida.
-        if path.suffix and path.suffix.lower() not in TEXT_SUFFIXES:
-            try:
-                raw.decode("utf-8")
-            except UnicodeDecodeError:
-                return []
+        parts = target.relative_to(root).parts
+    except ValueError:
+        return [finding("link", link, f"aponta para fora da pasta: {target}")]
+    if skip.intersection(parts):
+        return [finding("link", link, f"aponta para pasta não varrida: {target}")]
+    return []
+
+
+def scan_tree(root: Path, skip: set[str], notices: list[str]) -> list[tuple[str, str]]:
+    findings: list[tuple[str, str]] = []
+    real_root = Path(os.path.realpath(root))
+
+    def on_error(exc: OSError) -> None:
+        findings.append(finding("nao-verificado", exc.filename, f"erro de leitura: {exc.strerror}"))
+
+    for dirpath, dirnames, filenames in os.walk(root, onerror=on_error):
+        keep = []
+        for name in sorted(dirnames):
+            path = Path(dirpath) / name
+            if name in skip:
+                notices.append(f"pasta não varrida: {path}")
+            elif path.is_symlink():
+                findings.extend(check_link(path, real_root, skip))
+            else:
+                keep.append(name)
+        dirnames[:] = keep
+        for name in sorted(filenames):
+            path = Path(dirpath) / name
+            if path.is_symlink():
+                findings.extend(check_link(path, real_root, skip))
+            elif path.is_file():
+                findings.extend(scan_file(path, notices))
+            else:
+                findings.append(finding("nao-verificado", path, "não é um arquivo comum"))
+    return findings
+
+
+def decode(raw: bytes) -> str | None:
+    """Texto do arquivo, ou None se a codificação não for reconhecida."""
+    if raw.startswith((b"\xff\xfe\x00\x00", b"\x00\x00\xfe\xff")):
+        encoding = "utf-32"
+    elif raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        encoding = "utf-16"
+    else:
+        encoding = "utf-8"
     try:
-        text = raw.decode("utf-8")
+        text = raw.decode(encoding)
     except UnicodeDecodeError:
-        return []
+        return None
+    # NUL indica binário ou UTF-16/32 sem BOM.
+    return None if "\x00" in text else text
+
+
+def scan_file(path: Path, notices: list[str]) -> list[tuple[str, str]]:
+    findings: list[tuple[str, str]] = []
+    try:
+        with path.open("rb") as handle:
+            raw = handle.read(MAX_BYTES + 1)
+    except OSError as exc:
+        return [finding("nao-verificado", path, f"erro de leitura: {exc.strerror}")]
+    if len(raw) > MAX_BYTES:
+        return [finding("nao-verificado", path, "arquivo maior que 2 MB")]
+    text = decode(raw)
+    if text is None:
+        if path.suffix.lower() in BINARY_SUFFIXES:
+            notices.append(f"binário não verificado: {path}")
+            return []
+        return [finding("nao-verificado", path, "binário ou codificação desconhecida")]
 
     line = 1
     col = 0
@@ -114,23 +180,23 @@ def scan_file(path: Path) -> list[str]:
         col += 1
         cp = ord(ch)
         if cp in INVISIBLE:
-            findings.append(f"{path}:{line}:{col}:unicode:U+{cp:04X}")
+            findings.append(finding("unicode", f"{path}:{line}:{col}", f"U+{cp:04X}"))
 
     for i, row in enumerate(text.splitlines(), 1):
         for label, pattern in PROMPT_RULES:
             if pattern.search(row):
                 snippet = row.strip()[:160]
-                findings.append(f"{path}:{i}:texto:{label}:{snippet}")
+                findings.append(finding("texto", f"{path}:{i}", f"{label}:{snippet}"))
         match = B64.search(row)
         if match and not row.strip().startswith("data:"):
-            findings.append(f"{path}:{i}:blob:base64:{match.group(0)[:32]}...")
+            findings.append(finding("blob", f"{path}:{i}", f"base64:{match.group(0)[:32]}..."))
 
     for match in HTML_COMMENT.finditer(text):
         body = match.group(1)
         if COMMENT_HINT.search(body):
             line_no = text.count("\n", 0, match.start()) + 1
             snippet = " ".join(body.split())[:160]
-            findings.append(f"{path}:{line_no}:comentario-html:{snippet}")
+            findings.append(finding("comentario-html", f"{path}:{line_no}", snippet))
     return findings
 
 
@@ -142,43 +208,50 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--unicode-only",
         action="store_true",
-        help="falha só se houver caractere invisível, bidi ou tag",
+        help="mostra só caractere invisível e o que não foi verificado",
     )
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="também falha em frase textual e em comentário HTML",
+        help="também falha em frase textual",
+    )
+    parser.add_argument(
+        "--ignorar",
+        action="append",
+        default=[],
+        metavar="NOME",
+        help="nome de pasta a não varrer (pode repetir)",
     )
     args = parser.parse_args(argv)
+    skip = SKIP_DIRS | set(args.ignorar)
 
-    all_findings: list[str] = []
+    findings: list[tuple[str, str]] = []
+    notices: list[str] = []
     for raw_path in args.paths:
         root = Path(raw_path)
         if not root.exists():
-            print(f"caminho inexistente: {root}", file=sys.stderr)
+            print(f"caminho inexistente: {printable(root)}", file=sys.stderr)
             return 2
-        for path in iter_files(root):
-            if path.is_file():
-                all_findings.extend(scan_file(path))
+        if root.is_dir():
+            findings.extend(scan_tree(root, skip, notices))
+        elif root.is_file():
+            findings.extend(scan_file(root, notices))
+        else:
+            findings.append(finding("nao-verificado", root, "não é um arquivo comum"))
 
-    def is_hard(item: str) -> bool:
-        return ":unicode:" in item or ":blob:" in item or ":comentario-html:" in item
-
-    visible = all_findings
     if args.unicode_only:
-        visible = [item for item in all_findings if ":unicode:" in item]
+        findings = [item for item in findings if item[0] in ALWAYS_FAIL]
 
-    hard = [item for item in visible if is_hard(item) or args.unicode_only]
-    if args.strict:
-        hard = visible
+    for notice in notices:
+        print(printable(notice), file=sys.stderr)
 
-    if not visible:
+    if not findings:
         print("limpo: nenhum achado no modo escolhido")
         return 0
-    for item in visible:
-        print(item)
-    print(f"achados: {len(visible)}", file=sys.stderr)
-    if hard:
+    for _, message in findings:
+        print(message)
+    print(f"achados: {len(findings)}", file=sys.stderr)
+    if args.strict or any(kind in DEFAULT_FAIL for kind, _ in findings):
         return 1
     print("somente avisos textuais; nada de Unicode oculto", file=sys.stderr)
     return 0

@@ -26,7 +26,11 @@ O script é local, somente leitura e sem rede. Ele procura:
 - blob base64 longo
 - frases de ignore, ocultação, leitura de credencial, `curl | bash`, autoaprovação
 
-No modo padrão, código 1 significa Unicode oculto, comentário HTML suspeito ou blob longo. Frase textual defensiva sai como aviso e não derruba o código, a menos que se use `--strict`. `--unicode-only` olha só caractere invisível. Código 0 não é certificado de segurança.
+No modo padrão, código 1 significa Unicode oculto, comentário HTML suspeito, blob longo, arquivo não verificado (maior que 2 MB, erro de leitura ou codificação desconhecida) ou link simbólico que leva a conteúdo não varrido. Frase textual defensiva sai como aviso e não derruba o código, a menos que se use `--strict`. `--unicode-only` mostra só caractere invisível e o que não foi verificado.
+
+Links simbólicos encontrados numa pasta não são seguidos. A pasta `.git` e os binários comuns que não decodificam como texto (imagem, fonte, `.pyc`, `.zip`) não são verificados, e a saída de erro os lista. `--ignorar NOME` exclui outras pastas; use com cuidado, porque o que roda pode estar em `dist` ou `node_modules`.
+
+Código 0 não é certificado de segurança. A lista de caracteres acima não cobre toda forma de ocultar texto.
 
 ## 3. Leitura manual
 
