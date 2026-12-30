@@ -12,6 +12,8 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | `AUDITORIA.md` | Auditoria datada de skills e agentes de terceiros: vereditos, commits auditados, método, evidências por fonte, listas de skills falsas, riscos residuais. | Registrar ou refazer auditoria de fonte externa. |
 | `NOTICE` | Créditos, licença de cada fonte consultada, padrões OWASP citados, o que ficou de fora. | Atribuição e licenças. |
 | `LICENSE` | Texto da licença MIT. | Termos de licença. |
+| `SECURITY.md` | Como reportar vulnerabilidade, o que entra, limites conhecidos. | Política de segurança. |
+| `.github/workflows/testes.yml` | CI em PR e na `main`: testes e scanner de Unicode, sem actions de terceiros. O job `testes` é exigido pela proteção da `main`. | Verificações automáticas. |
 | `.gitignore` | Arquivos que não vão para o git. | Excluir gerados. |
 | `tests/test_guard_bash.py` | Testes do hook: comandos liberados e negados, configuração git perigosa. | Cobrir mudança no hook. |
 | `tests/test_scan_hidden_unicode.py` | Testes do scanner; criam os arquivos de ataque em pasta temporária. | Cobrir mudança no scanner. |
@@ -61,3 +63,4 @@ CyberSec Ultimate: agente e skill do Claude Code para revisão de segurança som
 | Fonte externa nova ou reauditada | `AUDITORIA.md`, `NOTICE` |
 | Nome do plugin ou do agente | `--only-agent` em `hooks/hooks.json` |
 | Pasta da skill | caminhos do hook em `hooks/hooks.json` e no frontmatter do agente |
+| Nome do job de CI | verificação exigida na proteção da `main` (configuração do GitHub) |

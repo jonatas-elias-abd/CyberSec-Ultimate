@@ -1,0 +1,25 @@
+name: testes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Sem actions de terceiros: nada a fixar nem a atualizar.
+      - name: Baixar o código
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+      - name: Testes
+        run: python3 -B -m unittest discover -s tests
+      - name: Unicode oculto
+        run: python3 -I -B skills/cybersec-ultimate/scripts/scan_hidden_unicode.py --unicode-only .
