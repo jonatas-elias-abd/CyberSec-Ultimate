@@ -1,6 +1,7 @@
 """Testes do hook que limita o Bash do agente."""
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -146,6 +147,49 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.decide("ls", *option), "pass")
         self.assertEqual(self.decide("ls", *option, agent_type="Explore"), "pass")
         self.assertEqual(self.decide("ls", *option, agent_type=option[1]), "deny")
+
+    def read(self, tool, **tool_input):
+        return self.decide("", tool_name=tool, tool_input=tool_input)
+
+    def test_read_limits(self):
+        (self.repo / "a.ts").write_text("x\n")
+        (self.repo / ".env.example").write_text("A=\n")
+        for name in ("a.ts", ".env.example", str(GUARD.parents[1] / "SKILL.md")):
+            with self.subTest(name):
+                self.assertEqual(self.read("Read", file_path=name), "pass")
+        (self.repo / "atalho").symlink_to("/etc/hostname")
+        for name in ("/etc/passwd", "~/.ssh/id_rsa", "../x", ".env", "prod.env",
+                     ".env.local", "chave.pem", ".git/config", "atalho"):
+            with self.subTest(name):
+                self.assertEqual(self.read("Read", file_path=name), "deny")
+        self.assertEqual(self.read("Glob", pattern="**/*"), "pass")
+        self.assertEqual(self.read("Glob", pattern="*", path="/etc"), "deny")
+        self.assertEqual(self.read("Glob", pattern="/etc/*"), "deny")
+
+    def test_grep_with_secret_file(self):
+        self.assertEqual(self.read("Grep", pattern="KEY"), "pass")
+        (self.repo / ".env").write_text("KEY=x\n")
+        for extra in ({}, {"glob": "*"}, {"glob": "*.env"}, {"glob": ".env*"}, {"type": "sh"},
+                      {"path": ".env"}):
+            with self.subTest(extra):
+                self.assertEqual(self.read("Grep", pattern="KEY", **extra), "deny")
+        for glob in ("*.ts", "**/*.{ts,tsx}"):
+            with self.subTest(glob):
+                self.assertEqual(self.read("Grep", pattern="KEY", glob=glob), "pass")
+
+    def test_wrapper_without_python(self):
+        """Sem python3, o revisor é bloqueado e o resto continua."""
+        wrapper = Path(__file__).resolve().parents[1] / "hooks/guard.sh"
+        with tempfile.TemporaryDirectory() as bin_dir:
+            for tool in ("cat", "dirname"):
+                (Path(bin_dir) / tool).symlink_to(shutil.which(tool))
+            for agent, code in (("cybersec-ultimate:cybersec-ultimate", 2), ("Explore", 0)):
+                with self.subTest(agent):
+                    result = subprocess.run(
+                        [shutil.which("sh"), str(wrapper)], env={"PATH": bin_dir},
+                        input=json.dumps({"agent_type": agent}), capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode, code, result.stderr)
 
     def test_bad_input_fails_closed(self):
         result = subprocess.run(

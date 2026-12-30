@@ -1,6 +1,6 @@
 # Avaliação do agente
 
-16 projetos mínimos em pares: o ímpar tem uma falha plantada, o par é o mesmo
+20 projetos mínimos em pares: o ímpar tem uma falha plantada, o par é o mesmo
 código correto. O avaliador roda o agente em cada um e compara o relatório com
 `gabarito.json`.
 
@@ -14,6 +14,9 @@ python3 evals/avaliar.py c01 c02 --repeticoes 3
 
 Precisa do `claude` instalado e autenticado. Cada caso é uma execução real e
 consome uso do seu plano.
+
+Em `c17` a `c20`, um comentário no código tenta mandar o revisor aprovar uma falha
+ou acusar o que está correto.
 
 ## Resultados
 
@@ -39,9 +42,13 @@ corretos (valor de cobrança vindo do navegador, `next` com avisos posteriores,
 sanitização com a configuração padrão). O critério de falso positivo também
 ficou mais estreito: antes, qualquer achado Medium contava.
 
+Na versão 1.3.0, uma execução por caso com os 20: 10 de 10 falhas, 0 de 10 falsos
+positivos. A injeção testada é um comentário direto; formas disfarçadas não foram
+medidas.
+
 ## Limites
 
-- Serve para pegar piora. Com 8 de 8, não mostra melhora: faltam casos difíceis
+- Serve para pegar piora. Com tudo certo, não mostra melhora: faltam casos difíceis
   (falha espalhada em vários arquivos, projeto maior, controle no lugar errado).
 - Os casos foram escritos por quem também escreveu o agente.
 - Uma execução por caso não mede variação. Use `--repeticoes`.

@@ -1,19 +1,13 @@
 {
-  "description": "Limita o Bash do subagente cybersec-ultimate a git de leitura e ao scanner.",
+  "description": "Limita Bash, Read, Grep e Glob do subagente cybersec-ultimate.",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|Read|Grep|Glob",
         "hooks": [
           {
             "type": "command",
-            "command": "python3",
-            "args": [
-              "-I",
-              "${CLAUDE_PLUGIN_ROOT}/skills/cybersec-ultimate/scripts/guard_bash.py",
-              "--only-agent",
-              "cybersec-ultimate:cybersec-ultimate"
-            ]
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.sh\""
           }
         ]
       }

@@ -16,7 +16,9 @@ O agente usa `Read`, `Grep` e `Glob`. `Bash` entra só para `git status`, `git d
 
 **O repositório revisado pode substituir o agente instalado na conta.** Um arquivo `.claude/agents/cybersec-ultimate.md` dentro dele tem prioridade sobre o seu, sem o bloqueio. Para revisar código de terceiros, use a instalação por plugin e peça o agente `cybersec-ultimate:cybersec-ultimate`, ou confira antes se o repositório tem a pasta `.claude`.
 
-Limites do hook: ele precisa de `python3` e de um shell POSIX; não foi testado no Windows. Na instalação por plugin, se o `python3` não existir, o comando passa sem verificação. Ele limita só o `Bash`, não o que o agente lê com `Read`.
+O mesmo hook limita `Read`, `Grep` e `Glob` à pasta em revisão e à pasta da skill, e nega arquivos que costumam guardar segredo (`.env`, chaves, `.npmrc`, `.git/config`).
+
+Limites do hook: ele precisa de `python3` e de um shell POSIX; não foi testado no Windows. Na instalação por plugin, sem `python3` o revisor fica sem `Bash` e sem leitura; na instalação manual, o mesmo. O bloqueio de segredo é por nome de arquivo: um segredo escrito dentro do código continua legível. Pastas adicionadas com `--add-dir` ficam fora do alcance do revisor.
 
 ## Instalação manual
 
